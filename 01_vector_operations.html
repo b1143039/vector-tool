@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}]});"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>向量運算工具 v4.2 | 自動縮放 / 單位格 + 夾角 + 投影 + 合向量</title>
+<style>
+  :root{
+    /* 暗色主題（預設） */
+    --bg:#0b0f14; --card:#111827; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2937;
+    --canvas:#0b1220;
+    --axis:#94a3b8; --grid:#1f2937;
+    --v1:#38bdf8; --v2:#f97316; --sum:#22c55e; --proj:#a78bfa;
+    --btn-bg:#0b1220; --btn-active:#14532d; --btn-danger:#2a0a0a; --btn-danger-border:#7f1d1d;
+  }
+  /* 亮色主題覆寫 */
+  html[data-theme="light"]{
+    --bg:#f4f6fb; --card:#ffffff; --text:#0b1220; --muted:#475569; --border:#e2e8f0;
+    --canvas:#ffffff;
+    --axis:#475569; --grid:#e2e8f0;
+    --v1:#2563eb; --v2:#ea580c; --sum:#16a34a; --proj:#7c3aed;
+    --btn-bg:#ffffff; --btn-active:#e7f5ee; --btn-danger:#fdecec; --btn-danger-border:#fca5a5;
+  }
+
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,PingFangTC,"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:linear-gradient(180deg,var(--bg),#0f172a00);color:var(--text);}
+  .container{max-width:1120px;margin:32px auto;padding:0 16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  header h1{font-size:1.8rem;margin:0}
+
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .span-5{grid-column:span 5}.span-7{grid-column:span 7}.span-12{grid-column:span 12}
+
+  .row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .input{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .input span{opacity:.8}
+  .input input{all:unset;color:var(--text);width:100%;font-size:1.05rem}
+  .help{font-size:1rem;color:var(--muted)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--border);background:var(--btn-bg);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-size:1rem}
+  .btn.primary{background:var(--btn-active)}
+  .btn.danger{background:var(--btn-danger);border-color:var(--btn-danger-border)}
+  .kv{display:grid;grid-template-columns:260px 1fr;gap:8px;margin:8px 0}
+  .kv .k{color:var(--muted);font-size:1.05rem}
+  .out{background:var(--canvas);border:1px dashed #33415550;border-radius:12px;padding:12px;font-size:1.05rem;word-break:break-all}
+  .toggle{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:1.05rem}
+  .legend{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
+  .dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-right:6px}
+  canvas{width:100%;max-width:100%;border-radius:12px;background:var(--canvas);border:1px solid var(--border)}
+
+  /* === 教學分頁 === */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .tabs button{background:var(--btn-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:1rem}
+  .tabs button.active{background:var(--btn-active);color:var(--text)}
+  .teach-section{display:none;margin-top:16px}
+  .teach-section.active{display:block}
+  .teach p,.teach li{font-size:1.1rem;line-height:1.7}
+  .teach h2{font-size:1.6rem;margin:0 0 6px}
+  .formula{background:var(--canvas);border:1px solid #33415550;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:1.1rem;font-family:ui-monospace,Consolas}
+
+  /* 小圖解容器 */
+  .diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .mini{background:var(--canvas);border:1px solid #33415550;border-radius:12px;padding:10px}
+  .mini h4{margin:0 0 8px;font-weight:700}
+  .mini svg{width:100%;height:220px;display:block}
+
+  /* 工具列（回目錄 + 主題切換） */
+  .tool-row{display:flex;gap:8px;align-items:center}
+  .tool-row .icon{font-size:1.1rem}
+
+  @media (max-width:1000px){
+    .span-5,.span-7,.span-12{grid-column:span 12}
+    .row{grid-template-columns:1fr}
+    .kv{grid-template-columns:1fr}
+    .diagram{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>向量運算工具（含圖示、夾角、投影、合向量）</h1>
+    <div class="tool-row">
+      <button id="themeBtn" class="btn" title="切換亮/暗主題"><span class="icon" id="themeIcon">🌙</span> 外觀</button>
+      <a href="index.html" class="btn">← 回目錄</a>
+    </div>
+  </header>
+
+  <section class="grid">
+    <!-- 左：輸入 -->
+    <div class="card span-5">
+      <h2 style="margin:0 0 8px">輸入向量</h2>
+      <p class="help">輸入二維向量分量（可負數/小數）。</p>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label>v₁ = (x₁, y₁)</label>
+          <div class="input"><span>x₁</span><input id="x1" value="3" inputmode="decimal"></div>
+          <div class="input" style="margin-top:8px"><span>y₁</span><input id="y1" value="4" inputmode="decimal"></div>
+        </div>
+        <div>
+          <label>v₂ = (x₂, y₂)</label>
+          <div class="input"><span>x₂</span><input id="x2" value="-1" inputmode="decimal"></div>
+          <div class="input" style="margin-top:8px"><span>y₂</span><input id="y2" value="2" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="toggle">
+        
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="calcBtn">計算</button>
+        <button class="btn" id="exampleBtn">填入範例</button>
+        <button class="btn danger" id="resetBtn">清除</button>
+      </div>
+      <div id="err" class="help" style="color:#e11d48;display:none;margin-top:8px"></div>
+    </div>
+
+    <!-- 右：畫布 -->
+    <div class="card span-7">
+      <h2 style="margin:0 0 8px">向量圖</h2>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--v1)"></span>v₁</span>
+        <span><span class="dot" style="background:var(--v2)"></span>v₂</span>
+        <span><span class="dot" style="background:var(--sum)"></span>v₁+v₂（虛線）</span>
+        <span><span class="dot" style="background:var(--proj)"></span>proj<sub>v₂</sub>(v₁)（虛線）</span>
+      </div>
+      <canvas id="vcanvas" width="900" height="540"></canvas>
+      <p class="help" id="scaleInfo" style="margin-top:8px"></p>
+    </div>
+
+    <!-- 結果 -->
+    <div class="card span-12">
+      <h2 style="margin:0 0 8px">運算結果</h2>
+      <div class="kv"><div class="k">v₁ + v₂</div><div class="out" id="addOut">—</div></div>
+      <div class="kv"><div class="k">v₁ − v₂</div><div class="out" id="subOut">—</div></div>
+      <div class="kv"><div class="k">內積</div><div class="out" id="dotOut">—</div></div>
+      <div class="kv"><div class="k">|v₁|, |v₂|</div><div class="out" id="magOut">—</div></div>
+      <div class="kv"><div class="k">夾角 θ（度）</div><div class="out" id="angOut">—</div></div>
+      <div class="kv"><div class="k">投影</div><div class="out" id="projOut">—</div></div>
+      <div class="kv"><div class="k">單位向量</div><div class="out" id="unitOut">—</div></div>
+      <div class="kv"><div class="k">關係判斷</div><div class="out" id="relOut">—</div></div>
+    </div>
+
+    <!-- 教學分頁 -->
+    <div class="card span-12 teach">
+      <h2>向量運算教學</h2>
+      <div class="tabs">
+        <button data-tab="t1" class="active">1. 定律內容</button>
+        <button data-tab="t2">2. 公式表示</button>
+        <button data-tab="t3">3. 圖像理解</button>
+        <button data-tab="t4">4. 適用範圍</button>
+        <button data-tab="t5">5. 常見應用</button>
+        <button data-tab="t6">6. 練習題</button>
+        <button data-tab="t7">7. 參考解答</button>
+      </div>
+
+      <div id="t1" class="teach-section active">
+        <p><strong>向量</strong>描述「大小 + 方向」。二維向量 v=(x,y) 可視為平面上的箭頭。</p>
+        <ul>
+          <li>加減：幾何上是接尾相加、反向相減。</li>
+          <li>內積：衡量兩向量「方向一致程度」。</li>
+          <li>投影：把 v₁ 投到 v₂ 的方向上，量化「v₁ 沿 v₂ 的分量」。</li>
+        </ul>
+      </div>
+
+      <div id="t2" class="teach-section">
+        <div class="formula">\( \mathbf{v_1} + \mathbf{v_2} = (x_1 + x_2,\; y_1 + y_2) \)</div>
+        <div class="formula">\( \mathbf{v_1} - \mathbf{v_2} = (x_1 - x_2,\; y_1 - y_2) \)</div>
+        <div class="formula">\( \mathbf{v_1}\cdot\mathbf{v_2} = x_1x_2 + y_1y_2 = \lVert \mathbf{v_1} \rVert\,\lVert \mathbf{v_2} \rVert \cos\theta \)</div>
+        <div class="formula">\( \lVert \mathbf{v} \rVert = \sqrt{x^2 + y^2}, \quad \hat{\mathbf{u}}=\dfrac{\mathbf{v}}{\lVert \mathbf{v} \rVert} \)</div>
+        <div class="formula">\( \mathrm{proj}_{\mathbf{v_2}}(\mathbf{v_1}) = \dfrac{\mathbf{v_1}\cdot\mathbf{v_2}}{\lVert \mathbf{v_2} \rVert^2}\,\mathbf{v_2} \)</div>
+    </div>
+
+
+      <!-- ✅ 圖像理解：三張 SVG 圖（箭頭縮小、線條更精緻） -->
+      <div id="t3" class="teach-section">
+        <div class="diagram">
+          <!-- A: 平行四邊形法 -->
+          <div class="mini">
+            <h4>A. 加法：平行四邊形法</h4>
+            <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrowA" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <polygon points="0,0 7,3.5 0,7" fill="currentColor"></polygon>
+                </marker>
+              </defs>
+              <rect x="0" y="0" width="360" height="220" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+              <!-- 軸 -->
+              <g stroke="var(--axis)" stroke-width="1">
+                <line x1="20" y1="110" x2="340" y2="110"/>
+                <line x1="180" y1="20" x2="180" y2="200"/>
+              </g>
+              <!-- v1 / v2 -->
+              <g stroke-width="2.2" fill="none">
+                <g stroke="var(--v1)" style="color:var(--v1)">
+                  <line x1="180" y1="110" x2="260" y2="90" marker-end="url(#arrowA)"/>
+                  <text x="265" y="86" fill="var(--v1)" font-size="12">v₁</text>
+                </g>
+                <g stroke="var(--v2)" style="color:var(--v2)">
+                  <line x1="180" y1="110" x2="150" y2="45" marker-end="url(#arrowA)"/>
+                  <text x="140" y="40" fill="var(--v2)" font-size="12">v₂</text>
+                </g>
+              </g>
+              <!-- 平行四邊形邊 -->
+              <g stroke="#64748b" stroke-dasharray="5 5" stroke-width="1.5">
+                <line x1="260" y1="90" x2="230" y2="25"/>
+                <line x1="150" y1="45" x2="230" y2="25"/>
+              </g>
+              <!-- 合向量 -->
+              <g stroke="var(--sum)" style="color:var(--sum)" stroke-width="2.2">
+                <line x1="180" y1="110" x2="230" y2="25" marker-end="url(#arrowA)"/>
+                <text x="236" y="28" fill="var(--sum)" font-size="12">v₁+v₂</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- B: 內積與夾角 -->
+          <div class="mini">
+            <h4>B. 內積與夾角</h4>
+            <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrowB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <polygon points="0,0 7,3.5 0,7" fill="currentColor"></polygon>
+                </marker>
+              </defs>
+              <rect x="0" y="0" width="360" height="220" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+              <g stroke="var(--axis)" stroke-width="1">
+                <line x1="20" y1="110" x2="340" y2="110"/>
+                <line x1="180" y1="20" x2="180" y2="200"/>
+              </g>
+              <g stroke-width="2.2" fill="none">
+                <g stroke="var(--v1)" style="color:var(--v1)">
+                  <line x1="180" y1="110" x2="286" y2="92" marker-end="url(#arrowB)"/>
+                  <text x="290" y="88" fill="var(--v1)" font-size="12">v₁</text>
+                </g>
+                <g stroke="var(--v2)" style="color:var(--v2)">
+                  <line x1="180" y1="110" x2="210" y2="36" marker-end="url(#arrowB)"/>
+                  <text x="214" y="32" fill="var(--v2)" font-size="12">v₂</text>
+                </g>
+              </g>
+              <!-- 夾角弧 -->
+              <path d="M210 108 A30 30 0 0 1 206 88" stroke="#cbd5e1" fill="none" stroke-width="1.8"/>
+              <text x="214" y="100" fill="#cbd5e1" font-size="12">θ</text>
+              <text x="16" y="206" fill="var(--muted)" font-size="12">v₁·v₂ = |v₁||v₂|cosθ</text>
+            </svg>
+          </div>
+
+          <!-- C: 投影（避免與 v2 完全重疊） -->
+            <div class="mini">
+            <h4>C. 投影 proj<sub>v₂</sub>(v₁)</h4>
+            <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                <marker id="arrowC" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                    <polygon points="0,0 7,3.5 0,7" fill="currentColor"></polygon>
+                </marker>
+                </defs>
+
+                <rect x="0" y="0" width="360" height="220" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+                <!-- 座標軸 -->
+                <g stroke="var(--axis)" stroke-width="1">
+                <line x1="20" y1="110" x2="340" y2="110"/>
+                <line x1="180" y1="20" x2="180" y2="200"/>
+                </g>
+
+                <!-- v2（投影方向） -->
+                <g stroke="var(--v2)" style="color:var(--v2)" stroke-width="2.2" fill="none">
+                <line x1="180" y1="110" x2="212" y2="42" marker-end="url(#arrowC)"/>
+                <text x="216" y="38" fill="var(--v2)" font-size="12">v₂</text>
+                </g>
+
+                <!-- v1 -->
+                <g stroke="var(--v1)" style="color:var(--v1)" stroke-width="2.2" fill="none">
+                <line x1="180" y1="110" x2="300" y2="140" marker-end="url(#arrowC)"/>
+                <text x="304" y="144" fill="var(--v1)" font-size="12">v₁</text>
+                </g>
+
+                <!-- 投影（與 v2 平行，但整條線位移一點點，避免視覺重疊） -->
+                <!-- 位移向量 (dx,dy) = (6, -6) -->
+                <g stroke="var(--proj)" style="color:var(--proj)" stroke-width="2.2" fill="none">
+                <line x1="186" y1="104" x2="228" y2="20"
+                        stroke-dasharray="7 6" marker-end="url(#arrowC)"/>
+                <text x="232" y="24" fill="var(--proj)" font-size="12">proj</text>
+                </g>
+
+                <!-- 垂線：從 v1 端點連到「位移後的投影端點」 -->
+                <line x1="300" y1="140" x2="228" y2="20"
+                    stroke="var(--proj)" stroke-dasharray="5 5" stroke-width="1.5"/>
+            </svg>
+            </div>
+        </div>
+      </div>
+
+      <div id="t4" class="teach-section">
+        <ul>
+          <li><strong>物理</strong>：速度、加速度、合力/分力。</li>
+          <li><strong>電機</strong>：相量、場向量、訊號投影。</li>
+          <li><strong>電腦圖學</strong>：光照、投影、座標變換。</li>
+          <li><strong>資料科學</strong>：餘弦相似度、向量檢索。</li>
+        </ul>
+      </div>
+
+      <div id="t5" class="teach-section">
+        <ol>
+          <li>用投影切出「沿坡方向的力」與「法向力」。</li>
+          <li>用內積快速判斷兩向量是否接近垂直（≈0）。</li>
+          <li>用單位化得到方向，再搭配長度重建任意向量。</li>
+        </ol>
+      </div>
+
+      <div id="t6" class="teach-section">
+        <p>例題：v₁=(3,4)，v₂=(-1,2)。試求 <em>θ</em> 與 proj<sub>v₂</sub>(v₁)。</p>
+        <p class="help">提示：先算內積與長度，再代公式 cosθ=(v₁·v₂)/(|v₁||v₂|)。</p>
+      </div>
+
+      <div id="t7" class="teach-section">
+        <div class="formula">\( \mathbf{v_1}\cdot\mathbf{v_2} = 3\times(-1) + 4\times2 = 5 \)</div>
+        <div class="formula">
+            \( |\mathbf{v_1}| = 5,\quad |\mathbf{v_2}| = \sqrt{5}
+            \Rightarrow \cos\theta = \tfrac{1}{\sqrt{5}}
+            \Rightarrow \theta \approx 63.43^{\circ} \)
+        </div>
+        <div class="formula">
+            \( \mathrm{proj}_{\mathbf{v_2}}(\mathbf{v_1})
+            = \dfrac{5}{5}\,\mathbf{v_2}
+            = (-1,\,2) \)
+  </div>
+</div>
+
+  </section>
+</div>
+
+<script>
+/* ====== 小工具 ====== */
+const $=id=>document.getElementById(id);
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ====== 主題切換（記憶偏好） ====== */
+(function initTheme(){
+  const saved = localStorage.getItem('theme');
+  if(saved){ document.documentElement.setAttribute('data-theme', saved); }
+  updateThemeIcon();
+  $('themeBtn').addEventListener('click', ()=>{
+    const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', cur);
+    localStorage.setItem('theme', cur);
+    updateThemeIcon();
+    // 主題改變時，重繪 Canvas 以套用顏色
+    compute();
+  });
+  function updateThemeIcon(){
+    const isLight = document.documentElement.getAttribute('data-theme')==='light';
+    $('themeIcon').textContent = isLight ? '☀️' : '🌙';
+  }
+})();
+
+/* ====== 教學分頁切換 ====== */
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.teach-section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active');
+  };
+});
+
+/* ====== 向量與格式 ====== */
+const vec=(x,y)=>({x,y});
+const add=(a,b)=>vec(a.x+b.x,a.y+b.y);
+const sub=(a,b)=>vec(a.x-b.x,a.y-b.y);
+const dot=(a,b)=>a.x*b.x+a.y*b.y;
+const mag=a=>Math.hypot(a.x,a.y);
+const scale=(a,k)=>vec(a.x*k,a.y*k);
+const isNum = v => Number.isFinite(Number(v));
+const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)).toString():'—';
+const fmtVec=a=>`(${fmt(a.x)}, ${fmt(a.y)})`;
+
+/* ====== 畫布 DPI 修正 + 尺寸 ====== */
+function fixCanvasDPR(c){
+  const dpr=window.devicePixelRatio||1, r=c.getBoundingClientRect();
+  c.width=Math.max(1,Math.floor(r.width*dpr));
+  c.height=Math.max(1,Math.floor(r.height*dpr));
+  c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+}
+const getWH=c=>({W:c.clientWidth||c.width,H:c.clientHeight||c.height});
+
+/* ====== 計算與繪圖（等比例縮放） ====== */
+function compute(){
+  const x1=+$('x1').value, y1=+$('y1').value, x2=+$('x2').value, y2=+$('y2').value;
+  if(![x1,y1,x2,y2].every(isNum)){ return; }
+  const v1=vec(x1,y1), v2=vec(x2,y2), vAdd=add(v1,v2);
+
+  draw(v1,v2,vAdd);
+
+  // 數值
+  const d=dot(v1,v2), m1=mag(v1), m2=mag(v2);
+  const cos=Math.min(1,Math.max(-1,d/((m1||1)*(m2||1))));
+  const theta=(m1>0&&m2>0)?Math.acos(cos)*(180/Math.PI):NaN;
+  const proj= m2>0 ? scale(v2,d/(m2*m2)) : null;
+
+  $('addOut').textContent=fmtVec(vAdd);
+  $('subOut').textContent=fmtVec(sub(v1,v2));
+  $('dotOut').textContent=fmt(d);
+  $('magOut').textContent=`${fmt(mag(v1))}, ${fmt(mag(v2))}`;
+  $('angOut').textContent=Number.isFinite(theta)?fmt(theta):'—';
+  $('projOut').textContent= proj?fmtVec(proj):'—';
+  $('unitOut').textContent=`v₁̂=${m1>0?fmtVec(scale(v1,1/m1)):'未定義'}, v₂̂=${m2>0?fmtVec(scale(v2,1/m2)):'未定義'}`;
+  const cross = v1.x*v2.y - v1.y*v2.x;
+  $('relOut').textContent= (Math.abs(d)<1e-9?'正交':Math.abs(cross)<1e-9?'平行':'一般');
+}
+
+function draw(v1,v2,sum){
+  const c=$('vcanvas'); fixCanvasDPR(c);
+  const g=c.getContext('2d'); const {W,H}=getWH(c);
+
+  // 背景與色彩
+  g.clearRect(0,0,W,H);
+  g.fillStyle=cssVar('--canvas'); g.fillRect(0,0,W,H);
+
+  // 等比例縮放
+  const M=Math.max(Math.abs(v1.x),Math.abs(v1.y),Math.abs(v2.x),Math.abs(v2.y),Math.abs(sum.x),Math.abs(sum.y),5);
+  const s=0.38*Math.min(W,H)/Math.max(M,1);
+  const O={x:W/2,y:H/2};
+
+  // 座標軸
+  g.strokeStyle=cssVar('--axis');
+  g.lineWidth=1;
+  g.beginPath(); g.moveTo(0,O.y); g.lineTo(W,O.y); g.moveTo(O.x,0); g.lineTo(O.x,H); g.stroke();
+
+  function arrow(v, color, label, dashed=false){
+    const x2=O.x+v.x*s, y2=O.y-v.y*s;
+    g.save(); g.strokeStyle=color; g.fillStyle=color; g.lineWidth=2.2; if(dashed) g.setLineDash([8,6]);
+    g.beginPath(); g.moveTo(O.x,O.y); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]);
+    // 小巧箭頭
+    const ang=Math.atan2(O.y-y2,x2-O.x), L=10, Wd=5;
+    g.beginPath(); g.moveTo(x2,y2);
+    g.lineTo(x2-L*Math.cos(ang)+Wd*Math.sin(ang), y2+L*Math.sin(ang)+Wd*Math.cos(ang));
+    g.lineTo(x2-L*Math.cos(ang)-Wd*Math.sin(ang), y2+L*Math.sin(ang)-Wd*Math.cos(ang));
+    g.closePath(); g.fill();
+    g.font='12px ui-sans-serif, system-ui'; g.fillText(label, x2+8*Math.cos(ang), y2-8*Math.sin(ang));
+    g.restore();
+  }
+
+  arrow(v1, cssVar('--v1'), 'v₁');
+  arrow(v2, cssVar('--v2'), 'v₂');
+  arrow(sum, cssVar('--sum'), 'v₁+v₂', true);
+
+  // 投影與垂線
+  const m2=mag(v2); if(m2>0){
+    const proj = scale(v2, dot(v1,v2)/(m2*m2));
+    arrow(proj, cssVar('--proj'), 'proj', true);
+    g.save(); g.strokeStyle=cssVar('--proj'); g.setLineDash([5,5]); g.lineWidth=1.5;
+    g.beginPath();
+    g.moveTo(O.x+v1.x*s, O.y-v1.y*s);
+    g.lineTo(O.x+proj.x*s, O.y-proj.y*s);
+    g.stroke(); g.restore();
+  }
+
+  // 夾角
+  const m1=mag(v1);
+  if(m1>0 && m2>0){
+    const d=dot(v1,v2); const cos=Math.min(1,Math.max(-1,d/(m1*m2))); const theta=Math.acos(cos)*(180/Math.PI);
+    g.fillStyle=cssVar('--muted'); g.font='12px ui-sans-serif, system-ui'; g.fillText(`θ≈${fmt(theta)}°`, O.x+40, O.y-20);
+  }
+
+  $('scaleInfo').textContent=`自動等比例縮放（會隨視窗與主題變化）`;
+}
+
+/* ====== 互動綁定 ====== */
+$('calcBtn').onclick=compute;
+$('exampleBtn').onclick=()=>{ $('x1').value='50'; $('y1').value='10'; $('x2').value='-20'; $('y2').value='30'; compute(); };
+$('resetBtn').onclick=()=>{
+  ['x1','y1','x2','y2'].forEach(id=>$(id).value='');
+  ['addOut','subOut','dotOut','magOut','angOut','projOut','unitOut','relOut'].forEach(id=>$(id).textContent='—');
+  const c=$('vcanvas'); c.getContext('2d').clearRect(0,0,c.width,c.height);
+};
+
+// 初次繪製 + 尺寸監聽（高 DPI）
+compute();
+new ResizeObserver(()=>{ fixCanvasDPR($('vcanvas')); compute(); }).observe(document.querySelector('.container'));
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>伽瑪函數 v1.2 | Gamma Function：Γ(x)</title>
+
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}]});"></script>
+
+<style>
+  :root{
+    --bg:#0b0f14; --card:#111827; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2937;
+    --canvas:#0b1220;
+    --axis:#94a3b8; --grid:#1f2937;
+    --curve:#38bdf8; --asy:#f97316; --point:#22c55e;
+    --btn-bg:#0b1220; --btn-active:#14532d; --btn-danger:#2a0a0a; --btn-danger-border:#7f1d1d;
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6fb; --card:#ffffff; --text:#0b1220; --muted:#475569; --border:#e2e8f0;
+    --canvas:#ffffff;
+    --axis:#475569; --grid:#e2e8f0;
+    --curve:#2563eb; --asy:#ea580c; --point:#16a34a;
+    --btn-bg:#ffffff; --btn-active:#e7f5ee; --btn-danger:#fdecec; --btn-danger-border:#fca5a5;
+  }
+
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,PingFangTC,"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:linear-gradient(180deg,var(--bg),#0f172a00);color:var(--text);}
+  .container{max-width:1120px;margin:32px auto;padding:0 16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  header h1{font-size:1.8rem;margin:0}
+  .tool-row{display:flex;gap:8px;align-items:center}
+  .btn{appearance:none;border:1px solid var(--border);background:var(--btn-bg);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-size:1rem}
+  .btn.primary{background:var(--btn-active)}
+  .btn.danger{background:var(--btn-danger);border-color:var(--btn-danger-border)}
+
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .span-5{grid-column:span 5}.span-7{grid-column:span 7}.span-12{grid-column:span 12}
+
+  /* 表單：更穩定的兩欄網格 */
+  .form{display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:12px;margin-top:10px}
+  .field label{display:block;font-size:.95rem;color:var(--muted);margin:0 0 6px}
+  .input{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .input input,.input select{all:unset;color:var(--text);width:100%;font-size:1.05rem;line-height:1.2}
+  .check{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--canvas)}
+  .check input{width:auto;accent-color:#10b981}
+  .help{font-size:1rem;color:var(--muted)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+  .kv{display:grid;grid-template-columns:220px 1fr;gap:8px;margin:8px 0}
+  .kv .k{color:var(--muted);font-size:1.05rem}
+  .out{background:var(--canvas);border:1px dashed #33415550;border-radius:12px;padding:12px;font-size:1.05rem;word-break:break-all}
+
+  canvas{width:100%;max-width:100%;border-radius:12px;background:var(--canvas);border:1px solid var(--border)}
+
+  /* tabs */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .tabs button{background:var(--btn-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:1rem}
+  .tabs button.active{background:var(--btn-active)}
+  .teach-section{display:none;margin-top:16px}
+  .teach-section.active{display:block}
+  .teach p,.teach li{font-size:1.1rem;line-height:1.7}
+  .teach h2{font-size:1.6rem;margin:0 0 6px}
+  .formula{background:var(--canvas);border:1px solid #33415550;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:1.1rem;font-family:ui-monospace,Consolas}
+
+  /* 小圖示意：給足內邊距避免文字壓線 */
+  .diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .mini{background:var(--canvas);border:1px solid #33415550;border-radius:12px;padding:10px}
+  .mini h4{margin:0 0 8px;font-weight:700}
+  .mini svg{width:100%;height:240px;display:block}
+  .svg-note{font-size:12px;fill:var(--muted)}
+  .svg-text{font-size:13px;fill:var(--text)}
+
+  @media (max-width:1000px){
+    .span-5,.span-7,.span-12{grid-column:span 12}
+    .kv{grid-template-columns:1fr}
+    .diagram{grid-template-columns:1fr}
+    .form{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>伽瑪函數（Gamma Function）</h1>
+    <div class="tool-row">
+      <button id="themeBtn" class="btn" title="切換亮/暗主題"><span id="themeIcon">🌙</span> 外觀</button>
+      <a href="index.html" class="btn">← 回目錄</a>
+    </div>
+  </header>
+
+  <section class="grid">
+    <!-- 左：輸入 -->
+    <div class="card span-5">
+      <h2 style="margin:0 0 8px">輸入與範圍</h2>
+      <p class="help">支援實數 \(x\)。若 \(x&lt;0\) 且非整數，會自動用反射公式：</p>
+      <div class="formula">\( \displaystyle \Gamma(x)=\frac{\pi}{\sin(\pi x)\,\Gamma(1-x)} \)</div>
+
+      <div class="form">
+        <div class="field">
+          <label>\(x\)</label>
+          <div class="input"><input id="xVal" value="3.5" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label>小數位</label>
+          <div class="input"><select id="decimals"><option>4</option><option selected>6</option><option>8</option></select></div>
+        </div>
+        <div class="field">
+          <label>x 範圍：min</label>
+          <div class="input"><input id="xmin" value="-3.5" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label>x 範圍：max</label>
+          <div class="input"><input id="xmax" value="5.5" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label>y 軸上下限（上限絕對值，避免爆圖）</label>
+          <div class="input"><input id="yclip" value="50" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label>顯示 \(\ln \Gamma\) 曲線</label>
+          <div class="check"><input id="showLog" type="checkbox"><span class="help">用 lnΓ 避免大數溢出</span></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="calcBtn">計算 / 繪圖</button>
+        <button class="btn" id="exampleBtn">填入範例</button>
+        <button class="btn danger" id="resetBtn">清除</button>
+      </div>
+      <div id="err" class="help" style="color:#e11d48;display:none;margin-top:8px"></div>
+    </div>
+
+    <!-- 右：畫布 -->
+    <div class="card span-7">
+      <h2 style="margin:0 0 8px">\(\Gamma(x)\) 曲線（含漸近線）</h2>
+      <canvas id="gcanvas" width="900" height="540" aria-label="Gamma(x) plot"></canvas>
+      <p class="help" id="info" style="margin-top:8px"></p>
+    </div>
+
+    <!-- 下：結果 -->
+    <div class="card span-12">
+      <h2 style="margin:0 0 8px">數值結果與性質</h2>
+      <div class="kv"><div class="k">\(\Gamma(x)\)</div><div class="out" id="gammaOut">—</div></div>
+      <div class="kv"><div class="k">\(\ln\Gamma(x)\)</div><div class="out" id="lngOut">—</div></div>
+      <div class="kv"><div class="k">Stirling 近似</div><div class="out" id="stOut">—</div></div>
+      <div class="kv"><div class="k">性質提示</div><div class="out" id="noteOut">—</div></div>
+    </div>
+
+    <!-- 教學分頁 -->
+    <div class="card span-12 teach">
+      <h2>伽瑪函數：重點整理</h2>
+      <div class="tabs">
+        <button data-tab="t1" class="active">1. 定律內容</button>
+        <button data-tab="t2">2. 公式表示</button>
+        <button data-tab="t3">3. 圖像理解</button>
+        <button data-tab="t4">4. 適用範圍</button>
+        <button data-tab="t5">5. 常見應用</button>
+        <button data-tab="t6">6. 練習題</button>
+        <button data-tab="t7">7. 參考解答</button>
+      </div>
+
+      <div id="t1" class="teach-section active">
+        <p>\(\Gamma(x)\) 將階乘推廣到實數與複數：對正整數 \(n\)，有 \(\Gamma(n+1)=n!\)。在非正整數 \((0,-1,-2,\dots)\) 有極點。</p>
+      </div>
+
+      <div id="t2" class="teach-section">
+        <div class="formula">定義（Euler）：\( \Gamma(x)=\displaystyle\int_0^\infty t^{x-1}e^{-t}\,dt,\ \Re(x)&gt;0\)</div>
+        <div class="formula">遞迴：\( \Gamma(x+1)=x\,\Gamma(x)\)</div>
+        <div class="formula">反射：\( \Gamma(x)\Gamma(1-x)=\dfrac{\pi}{\sin(\pi x)}\)</div>
+        <div class="formula">Stirling：\( \Gamma(x)\sim \sqrt{2\pi}\,x^{x-\frac12}e^{-x}\)（\(x\to\infty\)）</div>
+      </div>
+
+      <div id="t3" class="teach-section">
+        <div class="diagram">
+          <!-- A -->
+          <div class="mini">
+            <h4>A. Γ(x) 大致形狀</h4>
+            <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg" aria-label="Gamma curve sketch">
+              <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+              <g stroke="var(--axis)" stroke-width="1">
+                <line x1="24" y1="198" x2="336" y2="198"/>
+                <line x1="60" y1="214" x2="60" y2="26"/>
+              </g>
+              <path d="M60 198 C 92 128, 124 106, 148 96 S 230 80, 320 50"
+                    fill="none" stroke="var(--curve)" stroke-width="2.4"/>
+              <text x="76" y="42" class="svg-note">右側快速上升，左側有極點</text>
+            </svg>
+          </div>
+          <!-- B -->
+          <div class="mini">
+            <h4>B. 反射公式（示意）</h4>
+            <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg" aria-label="Reflection formula sketch">
+              <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+              <g stroke="var(--axis)" stroke-width="1">
+                <line x1="24" y1="120" x2="336" y2="120"/>
+                <line x1="180" y1="214" x2="180" y2="26"/>
+              </g>
+              <!-- 兩側對稱曲線，退開中央避免壓線 -->
+              <g stroke="var(--curve)" stroke-width="2.2" fill="none">
+                <path d="M70 165 C 110 135, 140 105, 165 90"/>
+                <path d="M290 165 C 250 135, 220 105, 195 90"/>
+              </g>
+              <!-- 說明文字固定在四角，不與線重疊 -->
+              <text x="22" y="20" class="svg-text">Γ(x)·Γ(1−x) = π / sin(πx)</text>
+              <g stroke="var(--asy)" stroke-dasharray="6 6"><line x1="180" y1="26" x2="180" y2="214"/></g>
+              <text x="170" y="232" class="svg-note">x = 0.5</text>
+              <g stroke="var(--muted)">
+                <line x1="110" y1="205" x2="250" y2="205"/>
+                <polygon points="250,205 242,200 242,210" fill="var(--muted)"/>
+                <polygon points="110,205 118,200 118,210" fill="var(--muted)"/>
+              </g>
+              <text x="132" y="222" class="svg-note">x ↔ 1 − x 對稱</text>
+            </svg>
+          </div>
+          <!-- C -->
+          <div class="mini">
+            <h4>C. 階乘延伸</h4>
+            <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg" aria-label="Factorial extension sketch">
+              <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+              <g stroke="var(--axis)" stroke-width="1">
+                <line x1="26" y1="200" x2="334" y2="200"/>
+                <line x1="56" y1="214" x2="56" y2="28"/>
+              </g>
+              <text x="24" y="24" class="svg-text">對整數 n：Γ(n+1)=n!</text>
+              <text x="24" y="44" class="svg-note">例：Γ(1/2)=√π</text>
+              <!-- 幾個整數點，往右上遞增，留出左上角避免覆蓋 -->
+              <g fill="var(--point)" stroke="var(--point)">
+                <circle cx="100" cy="175" r="3"/><text x="90" y="166" class="svg-text">1!=1</text>
+                <circle cx="140" cy="153" r="3"/><text x="130" y="144" class="svg-text">2!=2</text>
+                <circle cx="182" cy="128" r="3"/><text x="172" y="118" class="svg-text">3!=6</text>
+                <circle cx="226" cy="94" r="3"/><text x="216" y="85" class="svg-text">4!=24</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="t4" class="teach-section">
+        <ul>
+          <li>機率統計：Beta、Gamma 分布，以及 \(t,\ \chi^2\) 等。</li>
+          <li>數值分析：階乘/組合數的平滑延伸，避免溢位改用 \(\ln\Gamma\)。</li>
+          <li>物理：配分函數、積分化簡、特殊函數定義（Bessel, Legendre 等）。</li>
+        </ul>
+      </div>
+
+      <div id="t5" class="teach-section">
+        <ol>
+          <li>大數建議用 \(\ln\Gamma\) 再做差（避免溢位）。</li>
+        <li>遇到 \(x\le 0\) 先檢查是否為整數（極點），否則用反射公式。</li>
+          <li>靠近極點圖形會非常陡；可改勾選「顯示 \(\ln\Gamma\)」。</li>
+        </ol>
+      </div>
+
+      <div id="t6" class="teach-section">
+        <p>例題：計算 \(\Gamma(\tfrac{1}{2})\)、\(\Gamma(3.5)\) 並比較 Stirling 近似。</p>
+      </div>
+
+      <div id="t7" class="teach-section">
+        <div class="formula">\(\Gamma(\tfrac{1}{2})=\sqrt{\pi}\approx1.77245\)</div>
+        <div class="formula">\(\Gamma(3.5)=\tfrac{5}{2}\cdot\tfrac{3}{2}\cdot\tfrac{1}{2}\cdot\sqrt{\pi}\approx3.32335\)</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* 工具 */
+const $=id=>document.getElementById(id);
+const getCSS = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt=(x,d)=>Number.isFinite(x)?Number(x.toFixed(d)).toString():'—';
+
+/* 主題 */
+(function(){
+  const saved = localStorage.getItem('theme');
+  if(saved){ document.documentElement.setAttribute('data-theme', saved); }
+  updateIcon();
+  $('themeBtn').addEventListener('click', ()=>{
+    const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', cur);
+    localStorage.setItem('theme', cur);
+    updateIcon(); redraw(); // 重新著色
+  });
+  function updateIcon(){
+    $('themeIcon').textContent = document.documentElement.getAttribute('data-theme')==='light' ? '☀️' : '🌙';
+  }
+})();
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.teach-section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active');
+  };
+});
+
+/* Lanczos + 反射 */
+const G = 7;
+const C = [0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function lnGamma(z){
+  if(z<0.5){ return Math.log(Math.PI)-Math.log(Math.sin(Math.PI*z))-lnGamma(1-z); }
+  z-=1; let x=C[0]; for(let i=1;i<C.length;i++) x+=C[i]/(z+i);
+  const t=z+G+0.5; return 0.9189385332046727+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+function gammaReal(x){ if(Number.isInteger(x)&&x<=0) return NaN; return Math.exp(lnGamma(x)); }
+function stirling(x){ if(x<=0||!Number.isFinite(x)) return NaN; const ln=0.5*Math.log(2*Math.PI)+(x-0.5)*Math.log(x)-x; return Math.exp(ln); }
+
+/* 繪圖 */
+function fixDPR(c){ const dpr=window.devicePixelRatio||1, r=c.getBoundingClientRect(); c.width=Math.max(1,Math.floor(r.width*dpr)); c.height=Math.max(1,Math.floor(r.height*dpr)); c.getContext('2d').setTransform(dpr,0,0,dpr,0,0); }
+function plot(xmin,xmax,yclip,showLog){
+  const c=$('gcanvas'); fixDPR(c); const ctx=c.getContext('2d');
+  const W=c.clientWidth||c.width, H=c.clientHeight||c.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle=getCSS('--canvas'); ctx.fillRect(0,0,W,H);
+  const x2s=x=>((x-xmin)/(xmax-xmin))*W;
+  const y2s=y=>{const top=-yclip,bot=yclip; const t=(y-bot)/(top-bot); return Math.max(0,Math.min(H,t*H));};
+
+  ctx.strokeStyle=getCSS('--axis'); ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(0,y2s(0)); ctx.lineTo(W,y2s(0)); ctx.moveTo(x2s(0),0); ctx.lineTo(x2s(0),H); ctx.stroke();
+
+  ctx.strokeStyle=getCSS('--asy'); ctx.setLineDash([6,6]);
+  for(let k=Math.ceil(xmin);k<=Math.floor(xmax);k++) if(k<=0){ ctx.beginPath(); ctx.moveTo(x2s(k),0); ctx.lineTo(x2s(k),H); ctx.stroke(); }
+  ctx.setLineDash([]);
+
+  const N=1200; ctx.strokeStyle=getCSS('--curve'); ctx.lineWidth=2.2; ctx.beginPath(); let drawing=false;
+  for(let i=0;i<=N;i++){
+    const x=xmin+(i/N)*(xmax-xmin); let y;
+    if(showLog){ if(Number.isInteger(x)&&x<=0){drawing=false;continue;} y=lnGamma(x); if(!Number.isFinite(y)){drawing=false;continue;} }
+    else{ if(Number.isInteger(x)&&x<=0){drawing=false;continue;} const v=gammaReal(x); if(!Number.isFinite(v)){drawing=false;continue;} y=Math.max(-yclip,Math.min(yclip,v)); }
+    const X=x2s(x), Y=y2s(y); if(!drawing){ctx.moveTo(X,Y); drawing=true;} else ctx.lineTo(X,Y);
+  }
+  ctx.stroke();
+}
+
+/* 計算 */
+function compute(){
+  const x=parseFloat($('xVal').value), xmin=parseFloat($('xmin').value), xmax=parseFloat($('xmax').value), yclip=Math.max(5,Math.abs(parseFloat($('yclip').value)||60)), showLog=$('showLog').checked, d=parseInt($('decimals').value,10);
+  if(!Number.isFinite(x)||!Number.isFinite(xmin)||!Number.isFinite(xmax)||xmax<=xmin){ return showErr('請輸入有效數字，且需滿足 xmin < xmax'); }
+  hideErr();
+
+  if(Number.isInteger(x)&&x<=0){
+    katex.render(String.raw`x=${x}\ \text{為非正整數，}\ \Gamma(x)\ \text{在此處具有極點（無定義）}`, $('gammaOut'), {throwOnError:false});
+    $('lngOut').textContent='—'; $('stOut').textContent='—'; $('noteOut').textContent='請避免在極點作圖，可改看 lnΓ 或調整範圍。';
+  }else{
+    const lng=lnGamma(x), g=Math.exp(lng), st=stirling(x);
+    $('gammaOut').innerHTML=''; katex.render(String.raw`\Gamma(${x}) \approx ${fmt(g,d)}`, $('gammaOut'), {throwOnError:false});
+    $('lngOut').innerHTML='';   katex.render(String.raw`\ln\Gamma(${x}) \approx ${fmt(lng,d)}`, $('lngOut'), {throwOnError:false});
+    if(Number.isFinite(st)){ $('stOut').innerHTML=''; katex.render(String.raw`\text{Stirling：}\ \ \sqrt{2\pi}\,x^{x-\tfrac12}e^{-x}\ \Rightarrow\ \Gamma(${x})\approx ${fmt(st,d)}`, $('stOut'), {throwOnError:false}); }
+    else $('stOut').textContent='x≤0 時不使用 Stirling 近似。';
+
+    const tips=[]; if(Number.isInteger(x-1)){ const n=Math.round(x-1); tips.push(`整數性質：Γ(${x}) = ${n}!`); }
+    if(x<0.5) tips.push('已使用反射公式：Γ(x)Γ(1−x)=π/ sin(πx)');
+    tips.push('遞迴：Γ(x+1)=x·Γ(x)');
+    $('noteOut').textContent=tips.join('； ');
+  }
+
+  plot(xmin,xmax,yclip,showLog);
+  $('info').textContent=(showLog?'顯示 lnΓ(x) 曲線。':`y 限制在 ±${yclip}，避免過大數值爆圖。`) + ` 範圍 x∈[${xmin}, ${xmax}]。`;
+}
+
+function showErr(msg){ const el=$('err'); el.textContent=msg; el.style.display='block'; }
+function hideErr(){ $('err').style.display='none'; }
+
+/* 綁定 */
+$('calcBtn').addEventListener('click', compute);
+$('exampleBtn').addEventListener('click', ()=>{
+  $('xVal').value='0.3'; $('xmin').value='-3.5'; $('xmax').value='5.5'; $('yclip').value='50'; $('showLog').checked=false; compute();
+});
+$('resetBtn').addEventListener('click', ()=>{
+  ['xVal','xmin','xmax','yclip'].forEach(id=>$(id).value=''); $('showLog').checked=false;
+  ['gammaOut','lngOut','stOut','noteOut','info'].forEach(id=>$(id).textContent='—');
+  const c=$('gcanvas'); c.getContext('2d').clearRect(0,0,c.width,c.height);
+});
+
+/* 初始化 + 自適應 */
+function redraw(){ const xmin=parseFloat($('xmin').value)||-3.5, xmax=parseFloat($('xmax').value)||5.5, yclip=Math.abs(parseFloat($('yclip').value)||50), showLog=$('showLog').checked; plot(xmin,xmax,yclip,showLog); }
+compute();
+new ResizeObserver(()=>{ redraw(); }).observe(document.querySelector('.container'));
+</script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>矩陣應用：解聯立方程組（Solve Ax=b） v1.1</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}]});"></script>
+
+<style>
+:root{
+  --bg:#0b0f14; --card:#111827; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2937;
+  --canvas:#0b1220;
+  --axis:#94a3b8; --grid:#1f2937;
+  --accent:#38bdf8; --warn:#f59e0b; --bad:#ef4444; --good:#10b981;
+  --btn-bg:#0b1220; --btn-active:#14532d; --btn-danger:#2a0a0a; --btn-danger-border:#7f1d1d;
+}
+html[data-theme="light"]{
+  --bg:#f4f6fb; --card:#ffffff; --text:#0b1220; --muted:#475569; --border:#e2e8f0;
+  --canvas:#ffffff;
+  --axis:#475569; --grid:#e2e8f0;
+  --accent:#2563eb; --warn:#b45309; --bad:#b91c1c; --good:#059669;
+  --btn-bg:#ffffff; --btn-active:#e7f5ee; --btn-danger:#fdecec; --btn-danger-border:#fca5a5;
+}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,PingFangTC,"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:linear-gradient(180deg,var(--bg),#0f172a00);color:var(--text);}
+.container{max-width:1120px;margin:32px auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+header h1{font-size:1.8rem;margin:0}
+.tool-row{display:flex;gap:8px;align-items:center}
+.btn{appearance:none;border:1px solid var(--border);background:var(--btn-bg);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-size:1rem}
+.btn.primary{background:var(--btn-active)}
+.btn.danger{background:var(--btn-danger);border-color:var(--btn-danger-border)}
+
+/* —— 主要：兩欄網格（左固定 360px，右自適應） —— */
+.main-grid{display:grid;grid-template-columns:360px 1fr;gap:12px}
+@media (max-width:900px){ .main-grid{grid-template-columns:1fr} }
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:.95rem;color:var(--muted);margin:0 0 6px}
+.input{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.input input,.input select{all:unset;color:var(--text);width:100%;font-size:1.05rem}
+
+.matrix{display:grid;gap:6px;overflow:auto;max-height:38vh;border-radius:10px}
+.matrix .row{display:grid;gap:6px}
+.cell{all:unset;background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);text-align:right;min-width:72px}
+
+.help{font-size:1rem;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+.kv{display:grid;grid-template-columns:220px 1fr;gap:8px;margin:8px 0}
+.kv .k{color:var(--muted);font-size:1.05rem}
+.out{background:var(--canvas);border:1px dashed #33415550;border-radius:12px;padding:12px;font-size:1.05rem;white-space:normal;overflow-wrap:anywhere}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tabs button{background:var(--btn-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:1rem}
+.tabs button.active{background:var(--btn-active)}
+.teach-section{display:none;margin-top:16px}
+.teach-section.active{display:block}
+.teach p,.teach li{font-size:1.1rem;line-height:1.7}
+.teach h2{font-size:1.6rem;margin:0 0 6px}
+.formula{background:var(--canvas);border:1px solid #33415550;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:1.1rem;font-family:ui-monospace,Consolas}
+
+.diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini{background:var(--canvas);border:1px solid #33415550;border-radius:12px;padding:10px}
+.mini h4{margin:0 0 8px;font-weight:700}
+.mini svg{width:100%;height:240px;display:block}
+.svg-note{font-size:12px;fill:var(--muted)}
+.svg-text{font-size:13px;fill:var(--text)}
+.bad{color:var(--bad)} .warn{color:var(--warn)} .good{color:var(--good)}
+@media (max-width:1000px){
+  .form{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr}
+  .diagram{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>矩陣應用：解聯立方程組（Solve \(Ax=b\)）</h1>
+    <div class="tool-row">
+      <button id="themeBtn" class="btn" title="切換亮/暗主題"><span id="themeIcon">🌙</span> 外觀</button>
+      <a href="index.html" class="btn">← 回目錄</a>
+    </div>
+  </header>
+
+  <section class="main-grid">
+    <!-- 左：設定與輸入 -->
+    <div class="card">
+      <h2 style="margin:0 0 8px">維度與輸入</h2>
+      <div class="form">
+        <div class="field">
+          <label>大小 \(n\times n\)（2–6）</label>
+          <div class="input"><input id="n" value="3" inputmode="numeric"></div>
+        </div>
+        <div class="field">
+          <label>小數位</label>
+          <div class="input"><select id="decimals"><option>4</option><option selected>6</option><option>8</option></select></div>
+        </div>
+      </div>
+
+      <h3 style="margin:14px 0 6px">矩陣 \(A\)</h3>
+      <div id="Abox" class="matrix"></div>
+
+      <h3 style="margin:14px 0 6px">向量 \(b\)</h3>
+      <div id="bbox" class="matrix"></div>
+
+      <div class="actions">
+        <button class="btn primary" id="solveBtn">計算 x</button>
+        <button class="btn" id="randBtn">隨機填入</button>
+        <button class="btn" id="exampleBtn">示例</button>
+        <button class="btn danger" id="clearBtn">清除</button>
+      </div>
+      <div id="err" class="help" style="color:#e11d48;display:none;margin-top:8px"></div>
+    </div>
+
+    <!-- 右：結果 -->
+    <div class="card">
+      <h2 style="margin:0 0 8px">結果與品質</h2>
+      <div class="kv"><div class="k">解向量 \(x\)</div><div class="out" id="xOut">—</div></div>
+      <div class="kv"><div class="k">殘差向量 \(r=Ax-b\)</div><div class="out" id="rOut">—</div></div>
+      <div class="kv"><div class="k">\(\|r\|_2\) 與相對殘差</div><div class="out" id="rnOut">—</div></div>
+      <div class="kv"><div class="k">行列式 / 秩</div><div class="out" id="detRankOut">—</div></div>
+      <div class="kv"><div class="k">條件數（\(\kappa_\infty\) 近似）</div><div class="out" id="condOut">—</div></div>
+      <div class="kv"><div class="k">說明</div><div class="out" id="noteOut">—</div></div>
+    </div>
+  </section>
+
+  <!-- 教學 -->
+  <section class="card" style="margin-top:12px">
+    <h2>Ax=b 解法重點</h2>
+    <div class="tabs">
+      <button data-tab="t1" class="active">1. 定律內容</button>
+      <button data-tab="t2">2. 公式表示</button>
+      <button data-tab="t3">3. 圖像理解</button>
+      <button data-tab="t4">4. 適用範圍</button>
+      <button data-tab="t5">5. 常見應用</button>
+      <button data-tab="t6">6. 練習題</button>
+      <button data-tab="t7">7. 參考解答</button>
+    </div>
+
+    <div id="t1" class="teach-section active">
+      <p>對可逆的方陣 \(A\)，聯立方程 \(Ax=b\) 有唯一解 \(x=A^{-1}b\)。實作上以「高斯消去法（部分樞軸）」或「LU 分解」求解，較穩定且效率佳。</p>
+    </div>
+
+    <div id="t2" class="teach-section">
+      <div class="formula">部分樞軸高斯消去：對每列 \(k\) 選 \(\arg\max_{i\ge k}|a_{ik}|\) 與第 \(k\) 列交換，消去 \(k\) 之下方元素。</div>
+      <div class="formula">回代：上三角 \(Ux=y\) 以 \(x_i=\dfrac{y_i-\sum_{j=i+1}^n u_{ij}x_j}{u_{ii}}\) 自底向上求得。</div>
+      <div class="formula">行列式：\(\det(A)=(-1)^{s}\prod_{i=1}^n u_{ii}\)（\(s\)：列交換次數）。</div>
+      <div class="formula">相容性：若 \(\operatorname{rank}(A)=\operatorname{rank}([A\ b])\) 且等於 \(n\)，則有唯一解。</div>
+    </div>
+
+    <div id="t3" class="teach-section">
+      <div class="diagram">
+        <div class="mini">
+          <h4>A. 2×2：兩條直線交點</h4>
+          <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+            <g stroke="var(--axis)"><line x1="24" y1="200" x2="336" y2="200"/><line x1="60" y1="214" x2="60" y2="24"/></g>
+            <g stroke="var(--accent)" stroke-width="2.4"><line x1="40" y1="190" x2="320" y2="60"/><line x1="40" y1="100" x2="320" y2="190"/></g>
+            <circle cx="200" cy="150" r="4" fill="var(--good)"></circle>
+            <text x="210" y="146" class="svg-note">唯一解：交點</text>
+          </svg>
+        </div>
+        <div class="mini">
+          <h4>B. 消去示意（列運算）</h4>
+          <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+            <text x="24" y="36" class="svg-text">R₂ ← R₂ − m·R₁ ，把下方變 0</text>
+            <g stroke="var(--axis)"><line x1="24" y1="200" x2="336" y2="200"/><line x1="60" y1="214" x2="60" y2="24"/></g>
+            <g stroke="var(--accent)" stroke-width="2.4"><line x1="70" y1="190" x2="320" y2="120"/></g>
+            <g stroke="var(--accent)" stroke-width="2.4" opacity="0.45"><line x1="70" y1="150" x2="320" y2="150"/></g>
+            <text x="75" y="168" class="svg-note">被消掉</text>
+          </svg>
+        </div>
+        <div class="mini">
+          <h4>C. 病態：幾乎平行</h4>
+          <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="360" height="240" fill="var(--canvas)" stroke="#33415540" rx="10"/>
+            <g stroke="var(--axis)"><line x1="24" y1="200" x2="336" y2="200"/><line x1="60" y1="214" x2="60" y2="24"/></g>
+            <g stroke="var(--accent)" stroke-width="2.4"><line x1="40" y1="160" x2="320" y2="120"/></g>
+            <g stroke="var(--accent)" stroke-width="2.4"><line x1="40" y1="158" x2="320" y2="118"/></g>
+            <text x="24" y="36" class="svg-text bad">條件數很大 → 對誤差敏感</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div id="t4" class="teach-section">
+      <ul>
+        <li>工程/科學計算的線性模型、電路網路、有限元素離散後的方程等。</li>
+        <li>大型稀疏系統建議用稀疏 LU/迭代法；本頁適合教學與小型矩陣。</li>
+      </ul>
+    </div>
+
+    <div id="t5" class="teach-section">
+      <ol>
+        <li>用部分樞軸；避免直接求逆解方程。</li>
+        <li>檢查殘差與相對殘差；條件數大時要警覺數值不穩。</li>
+        <li>可用縮放/正規化改善病態程度。</li>
+      </ol>
+    </div>
+
+    <div id="t6" class="teach-section">
+      <p>練習：解 \(Ax=b\)，其中
+        \(A=\begin{bmatrix}3&2&-1\\2&-2&4\\-1&0.5&-1\end{bmatrix}\)，
+        \(b=\begin{bmatrix}1\\-2\\0\end{bmatrix}\)。</p>
+    </div>
+
+    <div id="t7" class="teach-section">
+      <div class="formula">參考解：\(x=\begin{bmatrix}1\\-2\\-2\end{bmatrix}\)。</div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== 工具 ===== */
+const $=id=>document.getElementById(id);
+const fmt=(x,d)=>Number.isFinite(x)?Number(x.toFixed(d)).toString():'—';
+function showErr(msg){ const el=$('err'); el.textContent=msg; el.style.display='block'; }
+function hideErr(){ $('err').style.display='none'; }
+
+/* ===== 主題 ===== */
+(function(){
+  const saved = localStorage.getItem('theme');
+  if(saved) document.documentElement.setAttribute('data-theme', saved);
+  updateIcon();
+  $('themeBtn').addEventListener('click', ()=>{
+    const cur = document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+    document.documentElement.setAttribute('data-theme', cur);
+    localStorage.setItem('theme', cur);
+    updateIcon();
+  });
+  function updateIcon(){ $('themeIcon').textContent = document.documentElement.getAttribute('data-theme')==='light'?'☀️':'🌙'; }
+})();
+
+/* ===== tabs ===== */
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.teach-section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active');
+  };
+});
+
+/* ===== 介面動態建立 ===== */
+function buildUI(){
+  const n=Math.max(2, Math.min(6, parseInt($('n').value||3,10)));
+  $('n').value=n;
+  const Abox=$('Abox'), bbox=$('bbox');
+  Abox.innerHTML=''; bbox.innerHTML='';
+  // A
+  for(let i=0;i<n;i++){
+    const row=document.createElement('div'); row.className='row'; row.style.gridTemplateColumns=`repeat(${n}, minmax(0,1fr))`;
+    for(let j=0;j<n;j++){
+      const inp=document.createElement('input'); inp.className='cell'; inp.inputMode='decimal'; inp.placeholder='0';
+      inp.id=`a_${i}_${j}`; row.appendChild(inp);
+    }
+    Abox.appendChild(row);
+  }
+  // b
+  const brow=document.createElement('div'); brow.className='row'; brow.style.gridTemplateColumns='minmax(0,1fr)';
+  for(let i=0;i<n;i++){
+    const inp=document.createElement('input'); inp.className='cell'; inp.inputMode='decimal'; inp.placeholder='0'; inp.id=`b_${i}`;
+    brow.appendChild(inp);
+  }
+  bbox.appendChild(brow);
+}
+$('n').addEventListener('change', buildUI);
+
+/* ===== 取值/設值 ===== */
+function getMatrix(){
+  const n=parseInt($('n').value,10);
+  const A=Array.from({length:n},()=>Array(n).fill(0));
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+    const v=parseFloat(($(`a_${i}_${j}`).value||'').trim()); A[i][j]=Number.isFinite(v)?v:0;
+  }
+  return A;
+}
+function getVector(){
+  const n=parseInt($('n').value,10);
+  const b=Array(n).fill(0);
+  for(let i=0;i<n;i++){
+    const v=parseFloat(($(`b_${i}`).value||'').trim()); b[i]=Number.isFinite(v)?v:0;
+  }
+  return b;
+}
+function setExample(){
+  $('n').value=3; buildUI();
+  const A=[[3,2,-1],[2,-2,4],[-1,0.5,-1]];
+  const b=[1,-2,0];
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) $(`a_${i}_${j}`).value=A[i][j];
+  for(let i=0;i<3;i++) $(`b_${i}`).value=b[i];
+}
+function fillRandom(){
+  const n=parseInt($('n').value,10);
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+    const x=(Math.random()*10-5); $(`a_${i}_${j}`).value=(Math.abs(x)<0.3? (x<0?-1:1)*0.3 : x).toFixed(2);
+  }
+  for(let i=0;i<n;i++){ const x=(Math.random()*10-5); $(`b_${i}`).value=x.toFixed(2); }
+}
+function clearAll(){
+  const n=parseInt($('n').value,10);
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++) $(`a_${i}_${j}`).value='';
+  for(let i=0;i<n;i++) $(`b_${i}`).value='';
+}
+
+/* ===== 部分樞軸消去 + 回代 ===== */
+function solveAxEqualsb(A,b){
+  const n=A.length;
+  const M=A.map(r=>r.slice());
+  const rhs=b.slice();
+  const pivtol=1e-12;
+  let swaps=0;
+  const pivots=[];
+  for(let k=0;k<n;k++){
+    // pivot
+    let p=k, maxv=Math.abs(M[k][k]);
+    for(let i=k+1;i<n;i++){ const v=Math.abs(M[i][k]); if(v>maxv){maxv=v;p=i;} }
+    if(p!==k){ [M[p],M[k]]=[M[k],M[p]]; [rhs[p],rhs[k]]=[rhs[k],rhs[p]]; swaps++; }
+    const pivot=M[k][k]; pivots.push(pivot);
+    if(Math.abs(pivot)<pivtol) continue;
+    for(let i=k+1;i<n;i++){
+      const f=M[i][k]/pivot; M[i][k]=0;
+      for(let j=k+1;j<n;j++) M[i][j]-=f*M[k][j];
+      rhs[i]-=f*rhs[k];
+    }
+  }
+  const x=new Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){
+    let s=rhs[i];
+    for(let j=i+1;j<n;j++) s-=M[i][j]*x[j];
+    x[i]= Math.abs(M[i][i])<1e-12 ? NaN : s/M[i][i];
+  }
+  let det=1; for(const d of pivots) det*=d; det*= (swaps%2?-1:1);
+  let rank=0; for(const d of pivots) if(Math.abs(d)>1e-12) rank++;
+  return {x,det,rank};
+}
+
+/* norms */
+function norm2(v){ let s=0; for(const x of v) s+=x*x; return Math.sqrt(s); }
+function normInfMat(A){ let m=0; for(const r of A){ let s=0; for(const x of r) s+=Math.abs(x); if(s>m) m=s; } return m; }
+function normFro(A){ let s=0; for(const r of A) for(const x of r) s+=x*x; return Math.sqrt(s); }
+
+/* Gauss–Jordan 反矩陣（小 n 時用） */
+function invertMatrix(A){
+  const n=A.length; const pivtol=1e-12;
+  const M=A.map(r=>r.slice()); const I=Array.from({length:n},(_,i)=>Array.from({length:n},(__,j)=>i===j?1:0));
+  for(let k=0;k<n;k++){
+    let p=k, maxv=Math.abs(M[k][k]);
+    for(let i=k+1;i<n;i++){ const v=Math.abs(M[i][k]); if(v>maxv){maxv=v;p=i;} }
+    if(maxv<pivtol) return null;
+    if(p!==k){ [M[p],M[k]]=[M[k],M[p]]; [I[p],I[k]]=[I[k],I[p]]; }
+    const piv=M[k][k];
+    for(let j=0;j<n;j++){ M[k][j]/=piv; I[k][j]/=piv; }
+    for(let i=0;i<n;i++) if(i!==k){
+      const f=M[i][k]; if(Math.abs(f)>0){
+        for(let j=0;j<n;j++){ M[i][j]-=f*M[k][j]; I[i][j]-=f*I[k][j]; }
+      }
+    }
+  }
+  return I;
+}
+
+/* ===== 主流程 ===== */
+function compute(){
+  hideErr();
+  const n=parseInt($('n').value,10);
+  if(!(n>=2 && n<=6)){ showErr('n 請介於 2～6'); return; }
+
+  const A=getMatrix(), b=getVector();
+  const d=parseInt($('decimals').value,10);
+
+  const {x,det,rank}=solveAxEqualsb(A,b);
+
+  // x
+  $('xOut').innerHTML='';
+  if(x.some(v=>!Number.isFinite(v))){
+    katex.render(String.raw`\text{矩陣可能奇異或病態，無法得到穩定解。}`, $('xOut'), {throwOnError:false});
+  }else{
+    const body = x.map(v=>fmt(v,d)).join('\\;\\\\\\;');
+    katex.render(String.raw`x=\begin{bmatrix}`+body+String.raw`\end{bmatrix}`, $('xOut'), {throwOnError:false});
+  }
+
+  // r
+  const r=new Array(n).fill(0);
+  for(let i=0;i<n;i++){ let s=0; for(let j=0;j<n;j++) s+=A[i][j]*(Number.isFinite(x[j])?x[j]:0); r[i]=s-b[i]; }
+  const nr=norm2(r), nb=norm2(b), nx=norm2(x.map(v=>Number.isFinite(v)?v:0));
+  $('rOut').innerHTML=''; katex.render(String.raw`r=\begin{bmatrix}`+r.map(v=>fmt(v,d)).join('\\;\\\\\\;')+String.raw`\end{bmatrix}`, $('rOut'), {throwOnError:false});
+  const rel = nr / ( normFro(A)*nx + nb || 1 );
+  $('rnOut').innerHTML='';
+  katex.render(String.raw`\|r\|_2 \approx `+fmt(nr,d)+String.raw`\quad,\quad \text{relative} \approx `+fmt(rel, d), $('rnOut'), {throwOnError:false});
+
+  // det & rank
+  $('detRankOut').innerHTML='';
+  katex.render(String.raw`\det(A)\approx `+fmt(det,d)+String.raw`\quad,\quad \operatorname{rank}(A)=`+rank, $('detRankOut'), {throwOnError:false});
+
+  // condition
+  let condText='—', note=[];
+  const nAinf=normInfMat(A);
+  if(rank<n){ condText='奇異（秩 < n），條件數無法定義。'; }
+  else if(n<=6){
+    const inv=invertMatrix(A);
+    if(inv){
+      const nAinv=normInfMat(inv);
+      const kappa=nAinf*nAinv;
+      condText = `κ∞(A) ≈ ${fmt(kappa,4)} ； ‖A‖∞≈${fmt(nAinf,4)}，‖A⁻¹‖∞≈${fmt(nAinv,4)}`;
+      if(kappa>1e8) note.push('條件數很大，對輸入/捨入誤差非常敏感。');
+      else if(kappa>1e4) note.push('條件數偏大，解的精度可能有限。');
+      else note.push('條件數適中。');
+    }else condText='近似奇異，無法求逆估條件數。';
+  }else condText='n>6 未估條件數。';
+  $('condOut').textContent=condText;
+
+  if(!Number.isFinite(det) || Math.abs(det)<1e-12) note.push('行列式接近 0，系統可能奇異或病態。');
+  if(x.some(v=>!Number.isFinite(v))) note.push('有分母極小的回代步驟，導致不穩。');
+  $('noteOut').innerHTML = note.length? note.join(' ') : '—';
+}
+
+/* 綁定 */
+$('solveBtn').addEventListener('click', compute);
+$('randBtn').addEventListener('click', fillRandom);
+$('exampleBtn').addEventListener('click', setExample);
+$('clearBtn').addEventListener('click', clearAll);
+
+/* 初始化 */
+buildUI(); setExample();
+</script>
+</body>
+</html>
